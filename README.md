@@ -43,7 +43,7 @@ python -m trainGNN gnn.train.feature_type ogb
 
 Use different GNN models
 
-```
+```bash
 python -m trainEnsemble gnn.model.name MLP
 python -m trainEnsemble gnn.model.name GCN
 python -m trainEnsemble gnn.model.name SAGE
