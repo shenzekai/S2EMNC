@@ -1,7 +1,7 @@
-# S2EMNC
+# $S^2$EMNC
 $S^2$EMNC is a framework for multi-label node classification (MLNC) on text-attributed graphs (TAGs).
 
-## Project Structure
+## 🗂️ Project Structure
 Key modules and entry scripts in this repository:
 
 * `S2EMNC`:  our $S^2$EMNC framework implementation
@@ -15,9 +15,9 @@ Key modules and entry scripts in this repository:
 - `utils.py` / `config.py`: shared utilities and configuration
 - `loss.py`：loss functions including our Double-Imbalance Calibration$L_{\text{DIC}}$
 
-## Quick Start
+## ⚡ Quick Start
 
-### 1. Fine-tune / run LM pipeline
+### 1.  💻 Fine-tune / run LM pipeline
 
 Use the original text attributes to generate PLM embeddings 
 
@@ -25,7 +25,7 @@ Use the original text attributes to generate PLM embeddings
 WANDB_DISABLED=True TOKENIZERS_PARALLELISM=False CUDA_VISIBLE_DEVICES=0,1 python -m trainLM dataset {dataset_name}
 ```
 
-## 2. Training the GNNs
+### 2. 🧩 Training the GNNs
 
 Use different types of features
 
@@ -50,7 +50,7 @@ python -m trainEnsemble gnn.model.name SAGE
 python -m trainEnsemble gnn.model.name RevGAT gnn.train.lr 0.002 gnn.train.dropout 0.75
 ```
 
-## Datasets
+## 📦 Datasets
 
 The four datasets used in this paper are constructed from publicly accessible raw data sources. 
 
