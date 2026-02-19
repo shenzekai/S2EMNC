@@ -17,7 +17,7 @@ def get_raw_text_arxiv_2025(device, use_text=False, seed=0):
     random.seed(seed)  # Python random module.
     # data path
     data=torch.load('../dataset/arxiv2025/arxiv2025_graph.pt', map_location='cpu')
-    mask_path = '../dataset/arxiv/arxiv_data.pt'
+    mask_path = '../dataset/arxiv2025/arxiv_data.pt'
     mask = None
     if os.path.exists(mask_path):
         mask = torch.load(mask_path,  map_location='cpu')
