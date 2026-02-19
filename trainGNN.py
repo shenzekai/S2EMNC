@@ -1,9 +1,9 @@
-from core.GNNs.gnn_trainer import GNNTrainer
-from core.GNNs.dgl_gnn_trainer import DGLGNNTrainer
+from GNNs.gnn_trainer import GNNTrainer
+from GNNs.dgl_gnn_trainer import DGLGNNTrainer
 
 import pandas as pd
 import numpy as np
-from core.config import cfg, update_cfg
+from config import cfg, update_cfg
 import time
 
 

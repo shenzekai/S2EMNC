@@ -1,16 +1,10 @@
 import torch
 
-from core.GNNs.gnn_trainer import GNNTrainer
-# from core.GNNs.ablation_w2v_gnn_trainer import GNNTrainer
-# from core.GNNs.ablation_moe_gnn_trainer import GNNTrainer
-# from core.GNNs.ablation_woGNN_gnn_trainer import GNNTrainer
-# from core.GNNs.dgl_gnn_trainer import DGLGNNTrainer
-from core.GNNs.ablation_w2v_dgl_trainer import DGLGNNTrainer
-# from core.GNNs.ablation_moe_dgl_trainer import DGLGNNTrainer
-# from core.GNNs.ablation_woGNN_dgl_trainer import DGLGNNTrainer
-from core.data_utils.load import load_data
+from GNNs.gnn_trainer import GNNTrainer
+from GNNs.dgl_gnn_trainer import DGLGNNTrainer
+from data_utils.load import load_data
 
-from core.utils import get_metrics
+from utils import get_metrics
 LOG_FREQ = 10
 
 
@@ -68,7 +62,7 @@ class EnsembleTrainer():
             data.y = data.y.squeeze()
         self.data = data.to(self.device)
 
-        from core.GNNs.gnn_utils import Evaluator
+        from GNNs.gnn_utils import Evaluator
         self._evaluator = Evaluator(name=self.dataset_name)
         # Single-label uses the original evaluator (accuracy)
         if not self.multi_label:
@@ -93,10 +87,6 @@ class EnsembleTrainer():
         pred_labels = (pred_probs > 0.5).astype(int)
         true_labels = labels.cpu().numpy()
 
-
-        # hamming_loss, ranking_loss, macro_f1, micro_f1, macro_ap, micro_ap, macro_auc, micro_auc, lrap = get_metrics(
-        #     true_labels, pred_labels, pred_probs
-        # )
         _, _, _, micro_f1, _, _, _, _, _ = get_metrics(true_labels, pred_labels, pred_probs)
         # Return a combined metric for early stopping (using micro_f1 here)
         return micro_f1

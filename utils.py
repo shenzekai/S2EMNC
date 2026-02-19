@@ -128,87 +128,6 @@ def safe_macro_score(func, y_true, y_pred):
     return np.mean(scores) if scores else np.nan
 
 
-# Optimization: Vectorized calculation of P@k for batch samples (Core modification)
-def compute_batch_patk(y_true, y_prob, k):
-    """
-    Vectorized computation of batch P@k (replaces a per-sample loop).
-    :param y_true: ground-truth label matrix (N x C, numpy array)
-    :param y_prob: predicted probability matrix (N x C, numpy array)
-    :param k: top-k value
-    :return: average P@k across all samples (scalar)
-    """
-    N, C = y_true.shape
-    k = min(k, C)  # Avoid k exceeding number of classes C
-    if k <= 0 or N == 0:
-        return 0.0
-
-    # 1. Batch get indices of top-k probabilities per row (vectorized)
-    # argpartition returns 'relative positions'; taking last k gives indices of top-k elements
-    top_k_indices = np.argpartition(-y_prob, k - 1, axis=1)[:, :k]  # negative sign for descending order
-
-    # 2. Batch extract top-k true labels for all samples (advanced indexing)
-    # Build row indices (one row per sample): N x 1 array
-    row_indices = np.arange(N)[:, np.newaxis]  # shape=(N,1)
-    # Use row and column indices to extract (N x k) true label values
-    top_k_true = y_true[row_indices, top_k_indices]  # shape=(N,k)
-
-    # 3. Count positives per sample and take mean
-    true_positives_per_sample = np.sum(top_k_true, axis=1)  # shape=(N,)
-    return np.mean(true_positives_per_sample / k)  # average P@k
-
-
-def compute_batch_ndcgk(y_true, y_prob, k):
-    """
-    Vectorized computation of batch nDCG@k (replaces per-sample loop; ~300x faster).
-    :param y_true: ground-truth label matrix (N x C, numpy array, 0/1)
-    :param y_prob: predicted probability matrix (N x C, numpy array, 0~1)
-    :param k: top-k value
-    :return: average nDCG@k across all samples (scalar, 0~1)
-    """
-    try:
-        # Ensure inputs are numpy arrays to avoid list formats
-        y_true = np.asarray(y_true)
-        y_prob = np.asarray(y_prob)
-
-        N, C = y_true.shape  # N = number of samples, C = number of classes
-        k = min(k, C)  # Avoid k > number of classes (meaningless)
-        if k <= 0 or N == 0:  # Edge cases: k=0 or no samples
-            return 0.0
-
-        # ---------------------- 1. Batch compute top-k probability indices for all samples ----------------------
-        # np.argpartition(-y_prob, k-1, axis=1): find positions of top k elements per row in descending order
-        # [:, :k]: take the top-k indices (partial sort is faster than full sort)
-        top_k_indices = np.argpartition(-y_prob, k - 1, axis=1)[:, :k]
-
-        # Build row indices (N x 1) for advanced indexing of true labels
-        row_indices = np.arange(N)[:, np.newaxis]  # shape=(N, 1)
-
-        # ---------------------- 2. Batch compute DCG@k ----------------------
-        # Extract the top-k ground-truth labels for all samples (shape=(N, k))
-        top_k_true = y_true[row_indices, top_k_indices]
-        # Discount factors: log(l+1) (l starts at 1; denominators are log(2), log(3), ..., log(k+1))
-        discount = np.log(np.arange(2, k + 2))  # shape=(k,), computed once and reused
-        # Batch compute DCG@k per sample (sum across rows)
-        dcg = np.sum(top_k_true / discount, axis=1)  # shape=(N,) 
-
-        # ---------------------- 3. Batch compute IDCG@k----------------------
-        # For IDCG@k: sort true labels descending per row and take top k
-        ideal_top_k_true = np.sort(y_true, axis=1)[:, ::-1][:, :k]  # shape=(N, k)
-        # Batch compute IDCG@k per sample (reuse discount factors)
-        idcg = np.sum(ideal_top_k_true / discount, axis=1)  # shape=(N,)
-
-        # ---------------------- 4. Batch normalize (avoid divide-by-zero) ----------------------
-        idcg = np.maximum(idcg, 1e-10)  # Prevent IDCG=0 (e.g., samples with no positive labels)
-        ndcg_per_sample = dcg / idcg  # nDCG@k per sample (shape=(N,))
-
-        # ---------------------- 5. Take mean across all samples ----------------------
-        return np.mean(ndcg_per_sample)
-
-    except Exception as e:
-        # Catch exceptions (e.g., input format errors, dimension mismatch) and return default 0.0
-        # print(f"compute_batch_ndcgk error: {e}")  # enable for debugging
-        return 0.0
-
 
 def get_metrics(true_results, pred_label_results, pred_prob_results):
     from sklearn import metrics as metric
@@ -250,20 +169,6 @@ def get_metrics(true_results, pred_label_results, pred_prob_results):
                                   pred_label_results)
     lrap = metric.label_ranking_average_precision_score(true_results, pred_prob_results)
 
-    # ---------------------- New: P@k computation ----------------------
-    k_list = [1, 3, 5]  # default k values (consistent with paper)
-
-    true_np = np.asarray(true_results)
-    pred_prob_np = np.asarray(pred_prob_results)
-
-    patk_scores = [compute_batch_patk(true_np, pred_prob_np, k) for k in k_list]
-    ndcgk_scores = [compute_batch_ndcgk(true_np, pred_prob_np, k) for k in k_list]
-
-    # Return: original 9 metrics + list of P@k + list of nDCG@k (order matches k_list)
-    # return hamming_loss, ranking_loss, macro_f1, micro_f1, macro_ap, micro_ap, macro_auc, micro_auc, lrap, macro_recall, micro_recall, \
-    #         patk_scores, ndcgk_scores
-
-    # Return: original 9 metrics + list of P@k + list of nDCG@k (order matches k_list)
     return {
         'hamming_loss': hamming_loss,
         'ranking_loss': ranking_loss,
@@ -276,10 +181,7 @@ def get_metrics(true_results, pred_label_results, pred_prob_results):
         'lrap': lrap,
         'micro_recall': micro_recall,
         'macro_recall': macro_recall,
-        'precision_at_k': patk_scores,
-        'ndcg_at_k': ndcgk_scores
     }
-    # return hamming_loss, ranking_loss, macro_f1, micro_f1, macro_ap, micro_ap, macro_auc, micro_auc, lrap
 
 
 def load_llama_model(plm_path, cache_dir, save_dir, token=None, device="cuda", use_device_to_move=True):

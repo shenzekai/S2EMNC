@@ -395,4 +395,4 @@ class RevGAT(nn.Module):
         # print('after mean', h.shape)
         logits = self.bias_last(logits)
         # print('after bias', h.shape)
-        return logits
+        return logits, h

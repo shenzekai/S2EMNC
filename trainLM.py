@@ -9,8 +9,8 @@ os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'max_split_size_mb:128'
 # os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
 # os.environ['PYTORCH_NO_CUDA_MEMORY_CACHING'] = '1'
 # os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
-from core.LMs.lm_trainer import LMTrainer
-from core.config import cfg, update_cfg
+from LMs.lm_trainer import LMTrainer
+from config import cfg, update_cfg
 import pandas as pd
 import time
 

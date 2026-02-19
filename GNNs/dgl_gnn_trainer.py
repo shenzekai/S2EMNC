@@ -5,12 +5,12 @@ import torch
 from time import time
 import numpy as np
 
-from core.GNNs.RevGAT.model import RevGAT
-from core.GNNs.gnn_utils import EarlyStopping
-from core.data_utils.load import load_data, load_gpt_preds, load_label_embeddings
-from core.utils import time_logger
-from core.utils import get_metrics, construct_label_graph
-from core.loss import ASLWithCardinalityAdaptive
+from GNNs.RevGAT.model import RevGAT
+from GNNs.gnn_utils import EarlyStopping
+from data_utils.load import load_data
+from utils import time_logger
+from utils import get_metrics
+from loss import ASLWithCardinalityAdaptive
 
 LOG_FREQ = 10
 
@@ -59,7 +59,6 @@ class DGLGNNTrainer():
         #     self.alpha = 0.9
         self.beta = cfg.loss.beta
         self.gemma = cfg.loss.gemma
-        self.autodl = cfg.autodl
         self.use_label_embed = cfg.use_label_embed
         # ! Load data
         dataset, num_classes = load_data(self.device, self.dataset_name, use_dgl=True,
@@ -117,44 +116,14 @@ class DGLGNNTrainer():
 
 
         # ! Init gnn feature
-        topk = 3 if self.dataset_name == 'pubmed' else 5
+        topk = 3
         if self.feature_type == 'ogb':
             print("Loading OGB features...")
             features = data.ndata['feat']
-        elif self.feature_type == 'TA':
-            print("Loading pretrained LM features (title and abstract) ...")
-            if cfg.autodl:
-                LM_emb_path = f"Embedding/{self.dataset_name}/{self.lm_model_name}-seed{self.seed}.emb"
-            else:
-                LM_emb_path = f"./prt_lm/{self.dataset_name}/{self.lm_model_name}-seed{self.seed}.emb"
-            print(f"LM_emb_path: {LM_emb_path}")
-            features = torch.from_numpy(np.array(
-                np.memmap(LM_emb_path, mode='r',
-                          dtype=np.float16,
-                          shape=(self.num_nodes, 768)))
-            ).to(torch.float32)
-        elif self.feature_type == 'E':
-            print("Loading pretrained LM features (explanations) ...")
-            if cfg.autodl:
-                LM_emb_path = f"Embedding/{self.dataset_name}/{self.lm_model_name}-seed{self.seed}.emb"
-            else:
-                LM_emb_path = f"./prt_lm/{self.dataset_name}/{self.lm_model_name}-seed{self.seed}.emb"
-            print(f"LM_emb_path: {LM_emb_path}")
-            features = torch.from_numpy(np.array(
-                np.memmap(LM_emb_path, mode='r',
-                          dtype=np.float16,
-                          shape=(self.num_nodes, 768)))
-            ).to(torch.float32)
-        elif self.feature_type == 'P':
-            print("Loading top-k prediction features ...")
-            features = load_gpt_preds(self.dataset_name, topk)
-        elif self.feature_type == 'GLM' or self.feature_type == 'GLFM':
+        elif self.feature_type == 'GL':
             features = data.ndata['feat']
             print("Loading pretrained LM features (title and abstract) ...")
-            if cfg.autodl:
-                LM_emb_path = f"Embedding/{self.dataset_name}/{self.lm_model_name}-seed{self.seed % 4}.emb"
-            else:
-                LM_emb_path = f"./prt_lm/{self.dataset_name}/{self.lm_model_name}-seed{3}.emb"
+            LM_emb_path = f"./prt_lm/{self.dataset_name}/{self.lm_model_name}-seed{self.seed}.emb"
             print(f"LM_emb_path: {LM_emb_path}")
             self.LM_features = torch.from_numpy(np.array(
                 np.memmap(LM_emb_path, mode='r',
@@ -189,17 +158,9 @@ class DGLGNNTrainer():
                                 input_norm=self.input_norm == 'T',
                                 use_pred=use_pred
                                 ).to(self.device)
-        if self.feature_type == 'GLM':
+        if self.feature_type == 'GL':
+            from S2EMNC.Label2MoE import LabelAwareMoE
             self.LM_features = self.LM_features.to(self.device)
-        elif self.feature_type == 'GLFM':
-            # from core.GNNs.GLIB.GLIB import GraphLMIB
-            from core.GNNs.GLMOE.label_emb_MoE import LabelAwareMoE
-            self.LM_features = self.LM_features.to(self.device)
-            # self.label_features = load_label_embeddings(self.dataset_name, cfg, self.seed, key="embs").to(self.device)
-            # self.label_edge_index, self.label_edge_weight = construct_label_graph(y_train=self.y[self.train_mask])
-            # self.label_edge_index = self.label_edge_index.to(self.device)
-            # self.label_edge_weight = self.label_edge_weight.to(self.device)
-            # print(self.label_features.device,self.label_edge_weight.device)
             self.model = LabelAwareMoE(GNN=RevGAT, input_dim=self.features.shape[1], llm_dim=self.LM_features.shape[1],
                                        hidden_dim=self.hidden_dim, proj_dim=self.hidden_dim,
                                        out_channels=self.num_classes,
@@ -242,21 +203,17 @@ class DGLGNNTrainer():
         # Get current time, formatted compactly
         from datetime import datetime
         now = datetime.now().strftime("%Y%m%d_%H%M%S")
-        if cfg.autodl:
-            self.ckpt = f"output/{self.dataset_name}/{self.seed}_{self.gnn_model_name}_{feature_type}_{now}.pt"
-        else:
-            self.ckpt = f"output/{self.dataset_name}/{now}_alpha{self.alpha}/{self.gnn_model_name}_alpha{self.alpha}_{feature_type}_{self.seed}.pt"
+        self.ckpt = f"output/{self.dataset_name}/{now}_alpha{self.alpha}/{self.gnn_model_name}_alpha{self.alpha}_{feature_type}_{self.seed}.pt"
         self.stopper = EarlyStopping(
             patience=cfg.gnn.train.early_stop, path=self.ckpt) if cfg.gnn.train.early_stop > 0 else None
 
-        from core.GNNs.gnn_utils import Evaluator
+        from GNNs.gnn_utils import Evaluator
         self._evaluator = Evaluator(name=self.dataset_name)
         if multi_label:
             # Use multi-label evaluator
             self.evaluator = self._multi_label_evaluator
             # Use BCEWithLogitsLoss for multi-label classification
             if alpha_is_set:
-                # self.loss_func = ASLWithCardinalityAdaptive(gamma_neg=self.alpha,cardinality_alpha=self.card_alpha,adaptive_max_mode='batch_percentile')
                 self.loss_func = ASLWithCardinalityAdaptive(gamma_neg=self.alpha, adaptive_max_mode='batch_percentile')
                 # print("Loss function", self.loss_func)
             else:
@@ -279,18 +236,14 @@ class DGLGNNTrainer():
         pred_probs = torch.sigmoid(pred).detach().cpu().numpy()
         pred_labels = (pred_probs > 0.5).astype(int)
         true_labels = labels.cpu().numpy()
-
         # Compute multi-label metrics
-        # hamming_loss, ranking_loss, macro_f1, micro_f1, macro_ap, micro_ap, macro_auc, micro_auc, lrap, \
-        #     patk_scores, ndcgk_scores = get_metrics(true_labels, pred_labels, pred_probs)
-
         results = get_metrics(true_labels, pred_labels, pred_probs)
         micro_f1 = results['micro_f1']
         # Return a combined metric for early stopping (using micro_f1 here)
         return micro_f1
 
     def _forward(self, *cfg):
-        if self.feature_type == 'GLFM':
+        if self.feature_type == 'GL':
             # logits = self._forward(self.data, self.features)
             # Unpack x and edge_index from *cfg
             edge_index, x, *rest = cfg
@@ -308,25 +261,13 @@ class DGLGNNTrainer():
         self.model.train()
         self.optimizer.zero_grad()
         # ! Specific
-        if self.feature_type == 'GLM':
-            result = self._forward(self.data, self.features, self.LM_features)
-            logits = result[0]
-        elif self.feature_type == 'GLFM':
+        if self.feature_type == 'GL':
             result = self._forward(self.data, self.features)
-            # print(result)
             logits = result[0]
-            expert_outputs = result[1]
-            routing_weights = result[2]
         else:
             logits = self._forward(self.data, self.features)
         if self.multi_label:
-            if self.feature_type == 'GLM':
-                # For multi-label classification: ensure labels are float
-                loss = self.loss_func(
-                    logits[self.train_mask],
-                    self.y[self.train_mask].float()
-                )
-            elif self.feature_type == 'GLFM':
+            if self.feature_type == 'GL':
                 loss = self.loss_func(
                     logits[self.train_mask],
                     self.y[self.train_mask].float())
@@ -345,19 +286,12 @@ class DGLGNNTrainer():
             logits[self.train_mask], self.y[self.train_mask])
         loss.backward()
         self.optimizer.step()
-        if self.feature_type == 'GLM':
-            return loss.item(), train_acc
-        elif self.feature_type == 'GLFM':
-            return loss.item(), train_acc
         return loss.item(), train_acc
 
     @torch.no_grad()
     def _evaluate(self):
         self.model.eval()
-        if self.feature_type == 'GLM':
-            result = self._forward(self.data, self.features, self.LM_features)
-            logits = result[0]
-        elif self.feature_type == 'GLFM':
+        if self.feature_type == 'GL':
             result = self._forward(self.data, self.features)
             logits = result[0]
             # expert_outputs= result[1]
@@ -368,7 +302,7 @@ class DGLGNNTrainer():
             logits[self.val_mask], self.y[self.val_mask])
         test_acc = self.evaluator(
             logits[self.test_mask], self.y[self.test_mask])
-        if self.feature_type == 'GLFM':
+        if self.feature_type == 'GL':
             torch.save(routing_weights, self.ckpt.replace('.pt', '_label_weights.pt'))
         return val_acc, test_acc, logits
 

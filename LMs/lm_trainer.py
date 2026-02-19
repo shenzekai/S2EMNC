@@ -10,34 +10,13 @@ from pprint import pprint
 from transformers import AutoTokenizer, AutoModel, TrainingArguments, Trainer, IntervalStrategy, AutoModelForCausalLM, \
     LlamaTokenizer, LlamaModel
 # from transformers.models.llama.modeling_llama import LlamaRotaryEmbedding
-from core.LMs.model import BertClassifier, BertClaInfModel, LlamaClassifier, LlamaClaInfModel
-from core.data_utils.dataset import Dataset
-from core.data_utils.load import load_data
-from core.utils import init_path, time_logger
-from core.utils import get_metrics, print_model_detailed
-from core.LMs.LM_utils import *
-from core.LMs.prompt_template import *
+from LMs.model import BertClassifier, BertClaInfModel, LlamaClassifier, LlamaClaInfModel
+from data_utils.dataset import Dataset
+from data_utils.load import load_data
+from utils import init_path, time_logger
+from utils import get_metrics, print_model_detailed
+from LMs.LM_utils import *
 
-# from peft import get_peft_model, LoraConfig, TaskType
-
-
-# def compute_metrics(p):
-#     from sklearn.metrics import accuracy_score
-#     pred, labels = p
-#     pred = np.argmax(pred, axis=1)
-#     accuracy = accuracy_score(y_true=labels, y_pred=pred)
-#     return {"accuracy": accuracy}
-
-# _old_forward = LlamaRotaryEmbedding.forward
-#
-# def _patched_forward(self, x, seq_len_dim: int = 1):
-#     # x may be on a GPU; ensure inv_freq is on the same device
-#     if hasattr(self, "inv_freq") and self.inv_freq.device != x.device:
-#         # move inv_freq to x's device (note: this causes a cross-device copy)
-#         self.inv_freq = self.inv_freq.to(x.device)
-#     return _old_forward(self, x, seq_len_dim)
-
-# LlamaRotaryEmbedding.forward = _patched_forward
 
 # Modified compute_metrics for multi-label classification
 def compute_metrics(p):
@@ -240,23 +219,6 @@ class LMTrainer():
                     p.requires_grad = False
                 self.model = LlamaClassifier(base_model, n_labels=self.n_labels, feat_shrink=self.feat_shrink,
                                              dropout=self.dropout, multi_label=True, pooling='last')
-
-            elif cfg.lm.train.mode == 'lora':
-
-                # LoRA hyperparams (adjust as needed)
-                peft_config = LoraConfig(
-                    task_type=TaskType.CAUSAL_LM,
-                    inference_mode=False,
-                    r=8,
-                    lora_alpha=32,
-                    lora_dropout=0.1,
-                    target_modules=["q_proj", "v_proj"],  # Note: module names may vary across transformers versions; verify
-                )
-                base_model = get_peft_model(base_model, peft_config)
-                self.model = LlamaClassifier(base_model, n_labels=self.n_labels,
-                                             feat_shrink=self.feat_shrink, dropout=self.dropout,
-                                             multi_label=True, pooling='last')
-                self._llama_mode = 'lora'
             else:
                 raise ValueError(f"Unknown cfg.lm.train.mode: {cfg.lm.model.name}")
         else:
@@ -416,7 +378,7 @@ class LMTrainer():
             from ogb.nodeproppred import Evaluator
             _evaluator = Evaluator(name=self.dataset_name)
         else:
-            from core.GNNs.gnn_utils import Evaluator
+            from GNNs.gnn_utils import Evaluator
             _evaluator = Evaluator(name=self.dataset_name)
 
         # def evaluator(preds, labels): return _evaluator.eval({

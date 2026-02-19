@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import numpy as np
 import torch
@@ -6,10 +7,6 @@ from torch_geometric.data import Data
 from sklearn.preprocessing import Normalizer
 from scipy.sparse import load_npz
 
-def get_labeled_idx(g):
-    labeled_data = (g.ndata['label'].sum(dim=-1) >= 1)
-    labeled_idx = torch.nonzero(labeled_data).squeeze(-1)
-    return labeled_idx
 
 def get_raw_text_delve(device, use_text=False, seed=0):
 
@@ -18,11 +15,15 @@ def get_raw_text_delve(device, use_text=False, seed=0):
         torch.cuda.manual_seed(seed)
     np.random.seed(seed)  # Numpy module.
     random.seed(seed)  # Python random module.
-    label_data = load_npz('dataset/delve/label.npz').astype(np.int32).toarray()
-    feat_data = load_npz('dataset/delve/lsi_ngram.npz').toarray()
+    label_data = load_npz('../dataset/delve/label.npz').astype(np.int32).toarray()
+    feat_data = load_npz('../dataset/delve/lsi_ngram.npz').toarray()
     feat_data = Normalizer().fit_transform(feat_data)
-    delve_edge = pd.read_csv('dataset/delve/delve_multi2.edgelist', delimiter='\t', header=None, names=['src', 'dst'])
-    mask=torch.load('dataset/delve/delve_data.pt', map_location='cpu')
+    delve_edge = pd.read_csv('../dataset/delve/delve_multi2.edgelist', delimiter='\t', header=None, names=['src', 'dst'])
+    mask_path = '../dataset/delve/delve_data.pt' # mask indices for train/val/test split
+    mask = None
+    if os.path.exists(mask_path):
+        mask = torch.load(mask_path, map_location='cpu')
+
     # PyG requires the edge_index shape to be [2, E].
     edge_index = torch.tensor(
         [delve_edge['src'].to_numpy(),
@@ -36,19 +37,32 @@ def get_raw_text_delve(device, use_text=False, seed=0):
             y=torch.tensor(label_data, dtype=torch.float32),  # Multi-label can retain two-dimensional
         edge_index=edge_index,
     )
+
     data.num_nodes = len(data.y)
     num_nodes = data.num_nodes
 
-    train_id = mask["train"].cpu()
-    val_id = mask["val"].cpu()
-    test_id = mask["test"].cpu()
     data.train_mask = torch.zeros(num_nodes, dtype=torch.bool)
     data.val_mask = torch.zeros(num_nodes, dtype=torch.bool)
     data.test_mask = torch.zeros(num_nodes, dtype=torch.bool)
 
-    data.train_mask[train_id] = True
-    data.val_mask[val_id] = True
-    data.test_mask[test_id] = True
+    if mask is not None:
+        train_id = mask["train"].cpu()
+        val_id = mask["val"].cpu()
+        test_id = mask["test"].cpu()
+        data.train_mask[train_id] = True
+        data.val_mask[val_id] = True
+        data.test_mask[test_id] = True
+    else:
+        # Fallback: 6/2/2 split
+        perm = torch.randperm(num_nodes)
+        train_end = int(0.6 * num_nodes)
+        val_end = train_end + int(0.2 * num_nodes)
+        train_id = perm[:train_end]
+        val_id = perm[train_end:val_end]
+        test_id = perm[val_end:]
+        data.train_mask[train_id] = True
+        data.val_mask[val_id] = True
+        data.test_mask[test_id] = True
 
     if not use_text:
         return data, None

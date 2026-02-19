@@ -4,7 +4,7 @@ import torch.nn.functional as F
 import numpy as np
 from transformers import PreTrainedModel, AutoModelForCausalLM, DataCollatorWithPadding
 from transformers.modeling_outputs import TokenClassifierOutput
-from core.utils import init_random_state
+from utils import init_random_state
 
 
 class BertClassifier(PreTrainedModel):
@@ -134,7 +134,7 @@ class LlamaClassifier(PreTrainedModel):
 
         # self.llm.lm_head = self.classifier
         try:
-            from core.utils import init_random_state
+            from utils import init_random_state
             init_random_state(seed)
         except:
             pass

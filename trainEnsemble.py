@@ -1,8 +1,8 @@
 import os
 
 os.environ["CUDA_LAUNCH_BLOCKING"] = "1"
-from core.config import cfg, update_cfg
-from core.GNNs.ensemble_trainer import EnsembleTrainer
+from config import cfg, update_cfg
+from GNNs.ensemble_trainer import EnsembleTrainer
 import pandas as pd
 
 import time

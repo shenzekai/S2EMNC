@@ -9,14 +9,13 @@ def set_cfg(cfg):
     # Basic options
     # ------------------------------------------------------------------------ #
     # Dataset name
-    cfg.dataset = 'cora'
+    cfg.dataset = 'arxiv_2025'
     # Cuda device number, used for machine with multiple gpus
     cfg.device = 0
     cfg.hf_token='your_token'
     # Whether fix the running seed to remove randomness
     cfg.seed = None
     cfg.test = False
-    cfg.autodl = False
     cfg.contrastive = False
     cfg.pretrain=False
     cfg.finetune=False
@@ -46,11 +45,9 @@ def set_cfg(cfg):
     # The weight decay to apply (if not zero) to all layers except all bias and LayerNorm weights
     cfg.gnn.train.weight_decay = 0.0
     # Maximal number of epochs
-    cfg.gnn.train.epochs = 200
-    # Node feature type, options: ogb, TA, P, E
-    # cfg.gnn.train.feature_type = 'TA_P_E'
-    # cfg.gnn.train.feature_type = 'TA_E'
-    cfg.gnn.train.feature_type = 'GLFM'
+    cfg.gnn.train.epochs = 10
+    # Node feature type, options: ogb, GL, GL means structural(G) features and Semantic features(L)
+    cfg.gnn.train.feature_type = 'GL'
     # Number of epochs with no improvement after which training will be stopped
     cfg.gnn.train.early_stop = 50
     # Base learning rate

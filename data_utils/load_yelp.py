@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import random
 from torch_geometric.data import HeteroData
-
+import os
 
 def get_raw_text_yelp(
     device,
@@ -20,12 +20,14 @@ def get_raw_text_yelp(
     np.random.seed(seed)
     random.seed(seed)
 
-    
     data: HeteroData = torch.load(
         hetero_graph_path,
-        map_location={'cuda:1': 'cuda:0'}
+        map_location='cpu'
     )
-    mask=torch.load('dataset/yelp/yelp_data_mask.pt', map_location='cpu')
+    mask_path = 'dataset/yelp/yelp_data_mask.pt'
+    mask = None
+    if os.path.exists(mask_path):
+        mask = torch.load(mask_path, map_location='cpu')
     # number of business nodes
     num_business = data['business'].x.size(0)
 
@@ -33,13 +35,26 @@ def get_raw_text_yelp(
     val_mask = torch.zeros(num_business, dtype=torch.bool)
     test_mask = torch.zeros(num_business, dtype=torch.bool)
 
-    train_id = mask["train"].cpu()
-    val_id = mask["val"].cpu()
-    test_id = mask["test"].cpu()
+    if mask is not None:
+        train_id = mask["train"].cpu()
+        val_id = mask["val"].cpu()
+        test_id = mask["test"].cpu()
 
-    train_mask[train_id] = True
-    val_mask[val_id] = True
-    test_mask[test_id] = True
+        train_mask[train_id] = True
+        val_mask[val_id] = True
+        test_mask[test_id] = True
+    else:
+        # Fallback: 6/2/2 split
+        perm = torch.randperm(num_business)
+        train_end = int(0.6 * num_business)
+        val_end = train_end + int(0.2 * num_business)
+        train_id = perm[:train_end]
+        val_id = perm[train_end:val_end]
+        test_id = perm[val_end:]
+
+        train_mask[train_id] = True
+        val_mask[val_id] = True
+        test_mask[test_id] = True
 
     data['business'].train_mask = train_mask
     data['business'].val_mask = val_mask
