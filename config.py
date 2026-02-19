@@ -76,7 +76,7 @@ def set_cfg(cfg):
     # ------------------------------------------------------------------------ #
     cfg.lm.train = CN()
     # Training mode: "finetune" or "linear_probe" or "wo_ft"
-    cfg.lm.train.mode="wo_ft"  # "finetune" or "linear_probe"
+    cfg.lm.train.mode="wo_ft"
     #  Number of samples computed once per batch per device
     cfg.lm.train.batch_size = 1
     # Number of training steps for which the gradients should be accumulated

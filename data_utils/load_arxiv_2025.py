@@ -8,7 +8,7 @@ import os
 
 
 
-def get_raw_text_arxiv_2023(device, use_text=False, seed=0):
+def get_raw_text_arxiv_2025(device, use_text=False, seed=0):
 
     torch.manual_seed(seed)
     if torch.cuda.is_available():

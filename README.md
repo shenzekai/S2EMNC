@@ -15,17 +15,19 @@ Key modules and entry scripts in this repository:
 - `utils.py` / `config.py`: shared utilities and configuration
 - `loss.py`：loss functions including our Double-Imbalance Calibration$L_{\text{DIC}}$
 
-## Fine-tuning the LMs
+## Quick Start
 
-### Use the original text attributes to generate PLM embeddings 
+### 1. Fine-tune / run LM pipeline
+
+Use the original text attributes to generate PLM embeddings 
 
 ```
 WANDB_DISABLED=True TOKENIZERS_PARALLELISM=False CUDA_VISIBLE_DEVICES=0,1 python -m trainLM dataset {dataset_name}
 ```
 
-## Training the GNNs
+## 2. Training the GNNs
 
-### Use different GNN models
+Use different GNN models
 
 ```
 python -m trainEnsemble gnn.model.name MLP
@@ -34,7 +36,7 @@ python -m trainEnsemble gnn.model.name SAGE
 python -m trainEnsemble gnn.model.name RevGAT gnn.train.lr 0.002 gnn.train.dropout 0.75
 ```
 
-### Use different types of features
+Use different types of features
 
 ```
 # Our enriched features
@@ -48,4 +50,10 @@ python -m trainGNN gnn.train.feature_type ogb
 
 The four datasets used in this paper are constructed from publicly accessible raw data sources. 
 
-We provide the dataset [arxiv2025](./dataset/arxiv2025) to facilitate verification and reproducibility during the anonymous review stage.
+The four datasets used in this paper are constructed from publicly accessible raw data sources. 
+- `arxiv_2025`
+- `delve`
+- `yelp`
+- `IMDB`
+
+We provide [arxiv2025](./dataset/arxiv2025) in this repository for verification and reproducibility during anonymous review.

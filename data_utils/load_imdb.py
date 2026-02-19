@@ -62,6 +62,6 @@ def get_raw_text_data(use_text=False, seed=0):
     print(df.shape)
     text=[]
     for idx, row in df.iterrows():
-        # Ensure that the paperID is within the effective range.
+        # Ensure that the movie is within the effective range.
         text.append(f'Title: {row["title"]}\nyear: {row["year"]}\ndescription: {row["description"]}')
     return data, text

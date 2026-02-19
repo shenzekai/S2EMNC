@@ -9,7 +9,7 @@ from data_utils.dataset import CustomDGLDataset
 def load_data(device, dataset, use_dgl=False, use_text=False, seed=0):
     print('load_data:', dataset, 'use_text:', use_text, 'seed:', seed)
     if dataset == 'arxiv_2025':
-        from data_utils.load_arxiv_2025 import get_raw_text_arxiv_2023 as get_raw_text
+        from data_utils.load_arxiv_2025 import get_raw_text_arxiv_2025 as get_raw_text
         # num_classes = 40
         num_classes = 38
     elif dataset == 'delve':
