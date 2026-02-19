@@ -21,11 +21,25 @@ Key modules and entry scripts in this repository:
 
 Use the original text attributes to generate PLM embeddings 
 
-```
+```bash
 WANDB_DISABLED=True TOKENIZERS_PARALLELISM=False CUDA_VISIBLE_DEVICES=0,1 python -m trainLM dataset {dataset_name}
 ```
 
 ## 2. Training the GNNs
+
+Use different types of features
+
+```bash
+# Our S²EMNC enriched features (main setting in this framework)
+python -m trainEnsemble gnn.train.feature_type GL
+```
+
+If you need a baseline for comparison, run:
+
+```bash
+# Original shallow features baseline
+python -m trainGNN gnn.train.feature_type ogb
+```
 
 Use different GNN models
 
@@ -34,16 +48,6 @@ python -m trainEnsemble gnn.model.name MLP
 python -m trainEnsemble gnn.model.name GCN
 python -m trainEnsemble gnn.model.name SAGE
 python -m trainEnsemble gnn.model.name RevGAT gnn.train.lr 0.002 gnn.train.dropout 0.75
-```
-
-Use different types of features
-
-```
-# Our enriched features
-python -m trainEnsemble gnn.train.feature_type GL
-
-# Original features (shallow embedding)
-python -m trainGNN gnn.train.feature_type ogb
 ```
 
 ## Datasets
