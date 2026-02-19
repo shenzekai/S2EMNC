@@ -44,4 +44,8 @@ python -m trainEnsemble gnn.train.feature_type GL
 python -m trainGNN gnn.train.feature_type ogb
 ```
 
-## 
+## Datasets
+
+The four datasets used in this paper are constructed from publicly accessible raw data sources. 
+
+We provide the dataset [arxiv2025](./dataset/arxiv2025) to facilitate verification and reproducibility during the anonymous review stage.
