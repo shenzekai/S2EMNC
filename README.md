@@ -55,9 +55,7 @@ python -m trainEnsemble gnn.model.name RevGAT gnn.train.lr 0.002 gnn.train.dropo
 The four datasets used in this paper are constructed from publicly accessible raw data sources. 
 
 The four datasets used in this paper are constructed from publicly accessible raw data sources. 
-- `arxiv_2025`
+- `arXiv25`
 - `delve`
 - `yelp`
 - `IMDB`
-
-We provide [arxiv2025](./dataset/arxiv2025) in this repository for verification and reproducibility during anonymous review.
