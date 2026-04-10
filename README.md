@@ -25,12 +25,12 @@ Key modules and entry scripts in this repository:
 
 The four datasets used in this paper are constructed from publicly accessible raw data sources:
 
-- `arxiv_2025`
-- `delve`
-- `yelp`
-- `IMDB`
+- `arXiv25`
+- `Delve`：[Dropbox](https://www.dropbox.com/scl/fo/ur2tby84jykze51r47me4/AAZfdNHNeo_5a8fJinCxo0I?rlkey=09hog987ih8na9wssoo7yy2k4&e=1&dl=0)
+- `Yelp`：https://www.yelp.com/dataset
+- `IMDb`：[kaggle](https://www.kaggle.com/datasets/simhyunsu/imdbextensivedataset)
 
-Here is the link in [Google Drive](https://drive.google.com/drive/folders/1d18o2_S-FlUiad1fS5WKrSMCZDW6dxwc?usp=drive_link)
+Here is the data link in [Google Drive](https://drive.google.com/drive/folders/1d18o2_S-FlUiad1fS5WKrSMCZDW6dxwc?usp=drive_link)
 
 ### Expected folder layout
 
@@ -41,8 +41,6 @@ After downloading and extracting each dataset, place them under `dataset/`.
 ## ⚡ Quick Start	
 
 ### 1. 💻 Fine-tune / run LM pipeline
-
-
 
 Use the original text attributes to generate PLM embeddings:
 
