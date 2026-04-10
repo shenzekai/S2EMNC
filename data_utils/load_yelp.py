@@ -56,6 +56,12 @@ def get_raw_text_yelp(
         val_mask[val_id] = True
         test_mask[test_id] = True
 
+        os.makedirs(os.path.dirname(mask_path), exist_ok=True)
+        torch.save(
+            {"train": train_id.cpu(), "val": val_id.cpu(), "test": test_id.cpu()},
+            mask_path,
+        )
+
     data['business'].train_mask = train_mask
     data['business'].val_mask = val_mask
     data['business'].test_mask = test_mask

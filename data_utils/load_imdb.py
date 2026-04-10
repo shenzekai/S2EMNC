@@ -47,6 +47,12 @@ def get_raw_text_data(use_text=False, seed=0):
         data.val_mask[val_id] = True
         data.test_mask[test_id] = True
 
+        os.makedirs(os.path.dirname(mask_path), exist_ok=True)
+        torch.save(
+            {"train": train_id.cpu(), "val": val_id.cpu(), "test": test_id.cpu()},
+            mask_path,
+        )
+
     data.train_mask = torch.zeros(num_nodes, dtype=torch.bool)
     data.val_mask = torch.zeros(num_nodes, dtype=torch.bool)
     data.test_mask = torch.zeros(num_nodes, dtype=torch.bool)

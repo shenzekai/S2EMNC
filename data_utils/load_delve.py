@@ -64,6 +64,12 @@ def get_raw_text_delve(device, use_text=False, seed=0):
         data.val_mask[val_id] = True
         data.test_mask[test_id] = True
 
+        os.makedirs(os.path.dirname(mask_path), exist_ok=True)
+        torch.save(
+            {"train": train_id.cpu(), "val": val_id.cpu(), "test": test_id.cpu()},
+            mask_path,
+        )
+
     if not use_text:
         return data, None
 
